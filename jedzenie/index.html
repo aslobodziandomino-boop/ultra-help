@@ -7,29 +7,108 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
-html,body{height:100%;margin:0}
-body{background:#0b0b0d repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,45,45,.05) 22px 24px);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
-img{width:112px;height:112px;border-radius:24px}
-h1{font-size:28px;letter-spacing:.06em;text-transform:uppercase;margin:0}
-p{margin:0;color:#b9b9c0;max-width:22em;line-height:1.45}
-a.btn,button{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:12px;padding:16px 28px;min-width:240px;cursor:pointer;text-decoration:none;display:inline-block;box-sizing:border-box}
-a.btn{background:#ff2d2d;color:#fff}
-button{background:#fff;color:#0b0b0d}
+html,body{min-height:100%;margin:0}
+body{background:#0b0b0d repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,45,45,.05) 22px 24px);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px;padding:28px 20px;box-sizing:border-box;text-align:center}
+img.logo{width:88px;height:88px;border-radius:20px}
+h1{font-size:24px;letter-spacing:.06em;text-transform:uppercase;margin:0}
+p{margin:0;color:#b9b9c0;max-width:24em;line-height:1.45}
+a.btn,button{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:12px;padding:16px 24px;width:100%;max-width:340px;cursor:pointer;text-decoration:none;display:block;box-sizing:border-box}
+.red{background:#ff2d2d;color:#fff}.white{background:#fff;color:#0b0b0d}.ghost{background:transparent;color:#fff;border:1px solid #3a3a42}
+video{width:100%;max-width:340px;border-radius:14px;background:#000;aspect-ratio:3/4;object-fit:cover}
+.card{width:100%;max-width:340px;border:1px solid #2a2a30;border-radius:14px;padding:16px;box-sizing:border-box;background:#141418;text-align:left}
+.card b{font-size:18px}.card .code{font-family:ui-monospace,monospace;font-size:20px;letter-spacing:.08em;color:#ff6b6b}
+table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:4px 0;border-bottom:1px solid #26262c}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+input{font:inherit;font-size:18px;width:100%;max-width:340px;padding:14px;border-radius:12px;border:1px solid #3a3a42;background:#141418;color:#fff;box-sizing:border-box;text-align:center}
 [hidden]{display:none!important}
 </style></head><body>
-<img src="icon-192.png" alt="">
+<img class="logo" src="icon-192.png" alt="">
 <h1>Ultra Help – jedzenie</h1>
-<p>Skaner posiłków i kodów kreskowych</p>
-<a class="btn" id="open" href="https://claude.ai/artifact/39dzaVRi1WnNmjiButm56U">Otwórz aplikację</a>
-<button id="inst" hidden>Zainstaluj na tym urządzeniu</button>
-<p id="hint" hidden>Aby dodać ikonę: menu przeglądarki (trzy kropki), potem „Dodaj do ekranu głównego” lub „Zainstaluj aplikację”.</p>
+
+<div id="home" style="display:contents">
+  <button class="red" id="scan">Skanuj kod kreskowy</button>
+  <a class="btn white" id="open" href="https://claude.ai/artifact/39dzaVRi1WnNmjiButm56U">Zdjęcie posiłku i dziennik</a>
+  <button class="ghost" id="inst" hidden>Zainstaluj na tym urządzeniu</button>
+  <p id="hint" hidden>Aby dodać ikonę: menu przeglądarki (trzy kropki), potem „Dodaj do ekranu głównego” lub „Zainstaluj aplikację”.</p>
+</div>
+
+<div id="scanner" hidden style="display:contents">
+  <video id="video" playsinline muted hidden></video>
+  <p id="status" role="status"></p>
+  <input id="manual" inputmode="numeric" autocomplete="off" placeholder="lub wpisz kod z opakowania" aria-label="Kod kreskowy" hidden>
+  <button class="white" id="manualGo" hidden>Sprawdź kod</button>
+  <button class="ghost" id="stop" hidden>Wróć</button>
+</div>
+
+<div id="result" hidden style="display:contents">
+  <div class="card">
+    <div class="code" id="rCode"></div>
+    <b id="rName"></b>
+    <div id="rInfo" style="color:#b9b9c0;margin-top:4px"></div>
+    <table id="rTable" hidden><tbody></tbody></table>
+  </div>
+  <button class="red" id="toApp">Kopiuj kod i otwórz dziennik</button>
+  <p id="copyNote">W dzienniku wklej kod w polu „Kod kreskowy”, żeby zapisać produkt i jego ocenę.</p>
+  <button class="white" id="again">Skanuj następny</button>
+  <button class="ghost" id="back">Wróć</button>
+</div>
+
 <script>
+const APP='https://claude.ai/artifact/39dzaVRi1WnNmjiButm56U';
+const $=id=>document.getElementById(id);
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const inst=document.getElementById('inst'),hint=document.getElementById('hint');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(standalone){location.href="https://claude.ai/artifact/39dzaVRi1WnNmjiButm56U";}
-else{hint.hidden=false;let ev=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;inst.hidden=false;hint.hidden=true;});
-inst.addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;inst.hidden=true;});
-addEventListener('appinstalled',()=>{inst.hidden=true;hint.hidden=true;});}
+if(!standalone){$('hint').hidden=false;let ev=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false;$('hint').hidden=true;});
+  $('inst').addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('inst').hidden=true;});
+  addEventListener('appinstalled',()=>{$('inst').hidden=true;$('hint').hidden=true;});}
+
+let stream=null,timer=null,busy=false,code='';
+function show(view){for(const v of['home','scanner','result'])$(v).hidden=v!==view;}
+function stopCam(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('video').srcObject=null;$('video').hidden=true;}
+function validEan(s){return /^\d{8}$|^\d{12,14}$/.test(s);}
+
+async function startScan(){
+  show('scanner');$('stop').hidden=false;$('manual').hidden=false;$('manualGo').hidden=false;$('manual').value='';
+  const st=$('status');
+  if(!('BarcodeDetector' in window)){st.textContent='Ta przeglądarka nie potrafi skanować kodów na żywo. Wpisz kod z opakowania.';return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st.textContent='Kamera nie jest dostępna. Wpisz kod z opakowania.';return;}
+  st.textContent='Uruchamiam kamerę…';
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});}
+  catch(e){st.textContent='Brak zgody na kamerę albo kamera jest zajęta. Zezwól na kamerę dla tej strony lub wpisz kod.';return;}
+  const v=$('video');v.srcObject=stream;v.hidden=false;try{await v.play();}catch(e){}
+  st.textContent='Skieruj kamerę na kod kreskowy.';
+  let det;try{det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});}catch(e){det=new BarcodeDetector();}
+  timer=setInterval(async()=>{if(busy||!stream||v.readyState<2)return;busy=true;
+    try{const r=await det.detect(v);const hit=r.find(x=>validEan(x.rawValue));if(hit){if(navigator.vibrate)navigator.vibrate(60);found(hit.rawValue);}}
+    catch(e){}busy=false;},250);
+}
+
+async function found(c){
+  stopCam();code=c;show('result');
+  $('rCode').textContent=c;$('rName').textContent='Szukam produktu…';$('rInfo').textContent='';$('rTable').hidden=true;
+  try{
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(c)+'.json?fields=product_name,product_name_pl,brands,quantity,nutriments');
+    const j=await r.json();
+    if(j.status!==1||!j.product){$('rName').textContent='Nie znalazłem tego produktu w bazie.';$('rInfo').textContent='Kod mimo to możesz przekazać do dziennika. Tam produkt zostanie wyszukany w sieci.';return;}
+    const p=j.product,n=p.nutriments||{};
+    $('rName').textContent=p.product_name_pl||p.product_name||'Produkt bez nazwy';
+    $('rInfo').textContent=[p.brands,p.quantity].filter(Boolean).join(' · ');
+    const rows=[['Energia',n['energy-kcal_100g'],'kcal'],['Białko',n.proteins_100g,'g'],['Węglowodany',n.carbohydrates_100g,'g'],['w tym cukry',n.sugars_100g,'g'],['Tłuszcz',n.fat_100g,'g'],['Sól',n.salt_100g,'g']].filter(x=>x[1]!==undefined&&x[1]!=='');
+    const tb=$('rTable').querySelector('tbody');tb.textContent='';
+    if(rows.length){const h=tb.insertRow();h.insertCell().textContent='Na 100 g';h.insertCell();
+      for(const [k,val,u] of rows){const tr=tb.insertRow();tr.insertCell().textContent=k;tr.insertCell().textContent=(Math.round(Number(val)*10)/10).toLocaleString('pl-PL')+' '+u;}
+      $('rTable').hidden=false;}
+    else $('rInfo').textContent+=' Brak wartości odżywczych w bazie.';
+  }catch(e){$('rName').textContent='Nie udało się połączyć z bazą produktów.';$('rInfo').textContent='Kod możesz przekazać do dziennika.';}
+}
+
+$('scan').addEventListener('click',startScan);
+$('stop').addEventListener('click',()=>{stopCam();show('home');});
+$('back').addEventListener('click',()=>show('home'));
+$('again').addEventListener('click',startScan);
+$('manualGo').addEventListener('click',()=>{const c=$('manual').value.replace(/\D/g,'');if(validEan(c))found(c);else $('status').textContent='Kod powinien mieć 8, 12, 13 lub 14 cyfr.';});
+$('manual').addEventListener('keydown',e=>{if(e.key==='Enter')$('manualGo').click();});
+$('toApp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(code);$('copyNote').textContent='Kod skopiowany. Wklej go w polu „Kod kreskowy” w dzienniku.';}catch(e){$('copyNote').textContent='Nie udało się skopiować. Przepisz kod '+code+' w polu „Kod kreskowy”.';}location.href=APP;});
+addEventListener('pagehide',stopCam);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stopCam();show('home');}});
 </script></body></html>
