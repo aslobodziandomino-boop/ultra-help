@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0d">
+<title>Ultra Help – trening</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+html,body{height:100%;margin:0}
+body{background:#0b0b0d repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,45,45,.05) 22px 24px);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
+img{width:112px;height:112px;border-radius:24px}
+h1{font-size:28px;letter-spacing:.06em;text-transform:uppercase;margin:0}
+p{margin:0;color:#b9b9c0;max-width:22em;line-height:1.45}
+a.btn,button{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:12px;padding:16px 28px;min-width:240px;cursor:pointer;text-decoration:none;display:inline-block;box-sizing:border-box}
+a.btn{background:#ff2d2d;color:#fff}
+button{background:#fff;color:#0b0b0d}
+[hidden]{display:none!important}
+</style></head><body>
+<img src="icon-192.png" alt="">
+<h1>Ultra Help – trening</h1>
+<p>Plan, zdrowie, analiza treningów</p>
+<a class="btn" id="open" href="https://claude.ai/artifact/9wi8cNkJaQFpDPUgJQBqvm">Otwórz aplikację</a>
+<button id="inst" hidden>Zainstaluj na tym urządzeniu</button>
+<p id="hint" hidden>Aby dodać ikonę: menu przeglądarki (trzy kropki), potem „Dodaj do ekranu głównego” lub „Zainstaluj aplikację”.</p>
+<script>
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const inst=document.getElementById('inst'),hint=document.getElementById('hint');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(standalone){location.href="https://claude.ai/artifact/9wi8cNkJaQFpDPUgJQBqvm";}
+else{hint.hidden=false;let ev=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;inst.hidden=false;hint.hidden=true;});
+inst.addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;inst.hidden=true;});
+addEventListener('appinstalled',()=>{inst.hidden=true;hint.hidden=true;});}
+</script></body></html>
